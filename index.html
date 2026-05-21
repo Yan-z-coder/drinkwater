@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>喝水记录</title>
+<style>
+  :root {
+    --blue: #5DADE2;
+    --blue-dark: #2E86C1;
+    --blue-light: #AED6F1;
+    --green: #48C9B0;
+    --green-light: #A3E4D7;
+    --bg: #f0f6fa;
+    --card: #ffffff;
+    --text: #2c3e50;
+    --text-light: #7f8c8d;
+    --shadow: 0 8px 32px rgba(44, 62, 80, 0.10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #eef2f5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    padding: 20px;
+  }
+
+  /* ===== 卡片容器 ===== */
+  .widget {
+    width: 380px;
+    max-width: 100%;
+    background: #f2ece6;
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+    padding: 32px 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    transition: background 0.8s ease;
+  }
+
+  /* ===== 日期区域 ===== */
+  .date-section {
+    text-align: center;
+  }
+  .date-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-light);
+    letter-spacing: 0.5px;
+  }
+  .weekday {
+    display: inline-block;
+    margin-left: 8px;
+    font-weight: 600;
+    color: var(--blue-dark);
+  }
+
+  /* ===== 计数区域 ===== */
+  .counter-section {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .counter-label {
+    font-size: 14px;
+    color: var(--text-light);
+    letter-spacing: 0.5px;
+  }
+  .counter-numbers {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .counter-current {
+    font-size: 56px;
+    color: var(--blue-dark);
+    transition: transform 0.15s ease;
+  }
+  .counter-current.pulse {
+    transform: scale(1.18);
+  }
+  .counter-divider {
+    color: #ccc;
+    font-weight: 300;
+    font-size: 32px;
+  }
+  .counter-goal {
+    cursor: pointer;
+    font-size: 42px;
+    color: #b0b8c0;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .counter-goal:hover { color: var(--green); }
+  .counter-goal::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: var(--green);
+    transform: scaleX(0);
+    transition: transform 0.2s;
+  }
+  .counter-goal:hover::after { transform: scaleX(1); }
+  .counter-unit {
+    font-size: 18px;
+    color: var(--text-light);
+    font-weight: 400;
+  }
+
+  /* ===== 进度条 ===== */
+  .progress-wrap {
+    background: #eef3f8;
+    border-radius: 10px;
+    height: 14px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35));
+    border-radius: 0 10px 10px 0;
+  }
+  .progress-percent {
+    text-align: right;
+    font-size: 12px;
+    color: var(--text-light);
+    font-weight: 500;
+  }
+  .encourage-msg {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5a7a8a;
+    min-height: 20px;
+    transition: color 0.5s ease;
+  }
+
+  /* ===== 按钮 ===== */
+  .btn-section {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn {
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    font-family: inherit;
+    transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.15s ease,
+                background 0.15s ease;
+    position: relative;
+    overflow: hidden;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.93); }
+
+  .btn-plus {
+    flex: 1;
+    height: 56px;
+    background: linear-gradient(135deg, var(--blue) 0%, var(--green) 100%);
+    color: #fff;
+    font-size: 19px;
+    border-radius: 18px;
+    box-shadow: 0 6px 20px rgba(93, 173, 226, 0.35);
+    letter-spacing: 0.5px;
+  }
+  .btn-plus:active {
+    box-shadow: 0 3px 10px rgba(93, 173, 226, 0.25);
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--green) 100%);
+  }
+
+  .btn-minus {
+    width: 56px;
+    height: 56px;
+    background: #f5f7fa;
+    color: var(--text-light);
+    font-size: 20px;
+    border-radius: 18px;
+  }
+  .btn-minus:active { background: #e8ecf2; }
+
+  .btn-demo {
+    display: block;
+    width: 100%;
+    margin-top: -8px;
+    padding: 10px 0;
+    border: 1.5px dashed #c8d8e4;
+    border-radius: 12px;
+    background: transparent;
+    color: #8aa0b0;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s, background 0.2s;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    letter-spacing: 0.5px;
+  }
+  .btn-demo:hover {
+    border-color: var(--blue);
+    color: var(--blue-dark);
+    background: rgba(93,173,226,0.06);
+  }
+  .btn-demo:active { transform: scale(0.97); }
+  .btn-demo.running {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(72,201,176,0.06);
+    pointer-events: none;
+  }
+
+  /* 涟漪 */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.5);
+    transform: scale(0);
+    animation: ripple-anim 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes ripple-anim {
+    to { transform: scale(3); opacity: 0; }
+  }
+
+  /* ===== 历史记录 ===== */
+  .history-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .history-title {
+    font-size: 13px;
+    color: var(--text-light);
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-align: center;
+  }
+  .history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 4px;
+  }
+  .history-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .history-day {
+    font-size: 11px;
+    color: var(--text-light);
+    font-weight: 500;
+  }
+  .history-count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    min-height: 18px;
+  }
+  .droplet-wrap {
+    width: 28px;
+    height: 34px;
+  }
+  .droplet-wrap svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ===== 弹窗 ===== */
+  .goal-edit-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.25);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .goal-edit-overlay.show { display: flex; }
+
+  .goal-edit-dialog {
+    background: #fff;
+    border-radius: 20px;
+    padding: 24px 28px;
+    text-align: center;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+    min-width: 260px;
+  }
+  .goal-edit-dialog h3 {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+  .goal-edit-dialog input {
+    width: 80px;
+    font-size: 28px;
+    text-align: center;
+    border: 2px solid #e0e6ea;
+    border-radius: 12px;
+    padding: 8px 0;
+    outline: none;
+    color: var(--text);
+    font-weight: 600;
+    transition: border-color 0.2s;
+  }
+  .goal-edit-dialog input:focus { border-color: var(--blue); }
+  .goal-edit-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: center;
+  }
+  .goal-edit-actions button {
+    padding: 8px 24px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.2s;
+  }
+  .goal-edit-actions button:active { transform: scale(0.96); }
+  .goal-btn-save {
+    background: var(--blue);
+    color: #fff;
+  }
+  .goal-btn-cancel {
+    background: #eef2f6;
+    color: var(--text-light);
+  }
+
+  /* ===== 浮动水滴 ===== */
+  .float-droplet {
+    position: fixed;
+    font-size: 22px;
+    pointer-events: none;
+    z-index: 200;
+    animation: droplet-float 0.5s ease-out forwards;
+  }
+  @keyframes droplet-float {
+    0%   { opacity: 1; transform: translateY(0) scale(0.6); }
+    40%  { opacity: 1; transform: translateY(-24px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-48px) scale(0.8); }
+  }
+
+  /* ===== 达成提示 ===== */
+  .achievement-toast {
+    position: fixed;
+    top: 16%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, var(--blue-dark), var(--green));
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 16px 32px;
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(46, 134, 193, 0.45),
+                0 0 0 0 rgba(72, 201, 176, 0.5);
+    z-index: 300;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: toast-pop 2s ease forwards;
+  }
+  @keyframes toast-pop {
+    0%   { opacity: 0; transform: translateX(-50%) translateY(16px) scale(0.85); box-shadow: 0 8px 32px rgba(46,134,193,0.45), 0 0 0 0 rgba(72,201,176,0.5); }
+    12%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.06); box-shadow: 0 8px 36px rgba(46,134,193,0.50), 0 0 24px 6px rgba(72,201,176,0.35); }
+    22%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1);   box-shadow: 0 8px 32px rgba(46,134,193,0.45), 0 0 16px 4px rgba(72,201,176,0.25); }
+    55%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1);   box-shadow: 0 8px 32px rgba(46,134,193,0.45), 0 0 12px 3px rgba(72,201,176,0.18); }
+    75%  { opacity: 0.9; transform: translateX(-50%) translateY(-4px) scale(0.98); }
+    100% { opacity: 0;   transform: translateX(-50%) translateY(-14px) scale(0.92); box-shadow: 0 8px 28px rgba(46,134,193,0.30), 0 0 0 0 rgba(72,201,176,0); }
+  }
+
+  /* ===== 庆祝粒子 ===== */
+  .burst-particle {
+    position: fixed;
+    font-size: 18px;
+    pointer-events: none;
+    z-index: 310;
+    animation: particle-burst 0.9s ease-out forwards;
+  }
+  @keyframes particle-burst {
+    0%   { opacity: 1; transform: translate(0, 0) scale(0.3); }
+    30%  { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1.2); }
+    100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.5); }
+  }
+
+  /* ===== 底部提示 ===== */
+  .footer-hint {
+    text-align: center;
+    font-size: 11px;
+    color: #c0c8d0;
+  }
+  .footer-hint span {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 主卡片 -->
+<div class="widget">
+
+  <!-- 顶部：日期 -->
+  <div class="date-section">
+    <span class="date-text" id="dateText"></span>
+    <span class="weekday" id="weekdayText"></span>
+  </div>
+
+  <!-- 中部：计数 + 进度 -->
+  <div class="counter-section">
+    <div class="counter-label">今日已喝</div>
+    <div class="counter-numbers">
+      <span class="counter-current" id="countDisplay">0</span>
+      <span class="counter-divider">/</span>
+      <span class="counter-goal" id="goalDisplay" title="点击修改每日目标">8</span>
+      <span class="counter-unit">杯</span>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-percent" id="progressPercent">0%</div>
+    <div class="encourage-msg" id="encourageMsg">新的一天，记得喝水哦 🌱</div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="btn-section">
+    <button class="btn btn-plus" id="btnPlus">+1</button>
+    <button class="btn btn-minus" id="btnMinus">−1</button>
+  </div>
+
+  <!-- 演示按钮 -->
+  <button class="btn-demo" id="btnDemo">🎬 演示模式</button>
+
+  <!-- 7天历史 -->
+  <div class="history-section">
+    <div class="history-title">近7天记录</div>
+    <div class="history-row" id="historyRow"></div>
+  </div>
+
+  <!-- 底部提示 -->
+  <div class="footer-hint">
+    点击目标数字 <span id="editHint">8</span> 可修改每日目标
+  </div>
+
+</div>
+
+<!-- 目标编辑弹窗 -->
+<div class="goal-edit-overlay" id="goalOverlay">
+  <div class="goal-edit-dialog">
+    <h3>修改每日喝水目标</h3>
+    <input type="number" id="goalInput" min="1" max="30" value="8">
+    <div class="goal-edit-actions">
+      <button class="goal-btn-cancel" id="goalCancel">取消</button>
+      <button class="goal-btn-save" id="goalSave">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var STORAGE_KEY = 'drinkwater_data';
+  var DEFAULT_GOAL = 8;
+
+  // DOM
+  var dateText    = document.getElementById('dateText');
+  var weekdayText = document.getElementById('weekdayText');
+  var countDisplay   = document.getElementById('countDisplay');
+  var goalDisplay    = document.getElementById('goalDisplay');
+  var progressFill   = document.getElementById('progressFill');
+  var progressPercent = document.getElementById('progressPercent');
+  var btnPlus  = document.getElementById('btnPlus');
+  var btnMinus = document.getElementById('btnMinus');
+  var historyRow = document.getElementById('historyRow');
+  var goalOverlay = document.getElementById('goalOverlay');
+  var goalInput   = document.getElementById('goalInput');
+  var goalSave    = document.getElementById('goalSave');
+  var goalCancel  = document.getElementById('goalCancel');
+  var editHint     = document.getElementById('editHint');
+  var encourageMsg = document.getElementById('encourageMsg');
+  var btnDemo      = document.getElementById('btnDemo');
+
+  // ===== 数据 =====
+  function loadData() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { goal: DEFAULT_GOAL, records: {} };
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  var data = loadData();
+  if (!data.records) data.records = {};
+  if (!data.goal || data.goal < 1) data.goal = DEFAULT_GOAL;
+  saveData(data);
+
+  // ===== 日期工具 =====
+  function todayKey() {
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getTodayCount() {
+    return data.records[todayKey()] || 0;
+  }
+
+  function setTodayCount(n) {
+    data.records[todayKey()] = n;
+    saveData(data);
+  }
+
+  // ===== 渲染 =====
+  function renderDate() {
+    var d = new Date();
+    var weekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+    dateText.textContent = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日';
+    weekdayText.textContent = weekdays[d.getDay()];
+  }
+
+  function renderCounter() {
+    var count = getTodayCount();
+    var goal = data.goal;
+    countDisplay.textContent = count;
+    goalDisplay.textContent = goal;
+    editHint.textContent = goal;
+    var pct = goal > 0 ? Math.min(100, Math.round((count / goal) * 100)) : 0;
+    var ratio = goal > 0 ? Math.min(1, count / goal) : 0;
+    progressFill.style.width = pct + '%';
+    progressPercent.textContent = pct + '%';
+    updateBackground(ratio);
+    updateEncourageMessage(count, goal);
+  }
+
+  function updateBackground(ratio) {
+    // 0→暖灰（脱水感）/ 1→清透蓝绿（水润感），ease 过渡
+    function lerp(a, b, t) {
+      var ar = parseInt(a.slice(1,3), 16), ag = parseInt(a.slice(3,5), 16), ab = parseInt(a.slice(5,7), 16);
+      var br = parseInt(b.slice(1,3), 16), bg = parseInt(b.slice(3,5), 16), bb = parseInt(b.slice(5,7), 16);
+      var rr = Math.round(ar + (br - ar) * t);
+      var rg = Math.round(ag + (bg - ag) * t);
+      var rb = Math.round(ab + (bb - ab) * t);
+      return '#' + rr.toString(16).padStart(2,'0') + rg.toString(16).padStart(2,'0') + rb.toString(16).padStart(2,'0');
+    }
+    var warm = ['#f2ece6','#f5f0eb','#efe8e0','#f2ece6'];
+    var cool = ['#e8f4f8','#f0f6fa','#eaf7f4','#e8f4f8'];
+    var s0 = lerp(warm[0], cool[0], ratio);
+    var s1 = lerp(warm[1], cool[1], ratio);
+    var s2 = lerp(warm[2], cool[2], ratio);
+    var s3 = lerp(warm[3], cool[3], ratio);
+    var widget = document.querySelector('.widget');
+    widget.style.background = 'linear-gradient(160deg, ' + s0 + ' 0%, ' + s1 + ' 30%, ' + s2 + ' 70%, ' + s3 + ' 100%)';
+  }
+
+  function updateEncourageMessage(count, goal) {
+    var pct = goal > 0 ? count / goal : 0;
+    var msg = '';
+    if (count === 0)      msg = '新的一天，记得喝水哦 🌱';
+    else if (pct < 0.25)  msg = '好的开始！💧';
+    else if (pct < 0.5)   msg = '继续保持～ 💙';
+    else if (pct < 0.75)  msg = '过半了，继续加油 🌊';
+    else if (pct < 1)     msg = '快达标了，冲！🏁';
+    else                  msg = '太棒了，超额完成！🎉';
+    encourageMsg.textContent = msg;
+  }
+
+  function pulseCount() {
+    countDisplay.classList.remove('pulse');
+    void countDisplay.offsetWidth;
+    countDisplay.classList.add('pulse');
+  }
+
+  function dropletColor(ratio) {
+    if (ratio <= 0)     return '#e8ecf1';
+    if (ratio < 0.25)   return '#c8dce8';
+    if (ratio < 0.5)    return '#a3cee8';
+    if (ratio < 0.75)   return '#6db9d8';
+    if (ratio < 1)      return '#48b8a0';
+    return '#48C9B0';
+  }
+
+  function dropletSVG(fill) {
+    return '<svg viewBox="0 0 28 34" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M14 32 C14 32 24 22 24 14 C24 8 20 4 14 4 C8 4 4 8 4 14 C4 22 14 32 14 32Z" fill="' + fill + '"/>' +
+      '</svg>';
+  }
+
+  function renderHistory() {
+    var goal = data.goal;
+    var shortDays = ['日','一','二','三','四','五','六'];
+    var html = '';
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date();
+      d.setDate(d.getDate() - i);
+      var key = d.getFullYear() + '-' +
+                String(d.getMonth()+1).padStart(2,'0') + '-' +
+                String(d.getDate()).padStart(2,'0');
+      var count = data.records[key] || 0;
+      var ratio = goal > 0 ? Math.min(1, count / goal) : 0;
+      var color = dropletColor(ratio);
+      var isToday = (key === todayKey());
+      var countColor = isToday ? '#2E86C1' : '#2c3e50';
+      var weight = isToday ? '700' : '500';
+      var dayStyle = isToday ? 'color:#2E86C1;font-weight:700' : '';
+      html += '<div class="history-item">' +
+                '<div class="droplet-wrap">' + dropletSVG(color) + '</div>' +
+                '<span class="history-count" style="color:' + countColor + ';font-weight:' + weight + '">' + count + '</span>' +
+                '<span class="history-day" style="' + dayStyle + '">' + shortDays[d.getDay()] + '</span>' +
+              '</div>';
+    }
+    historyRow.innerHTML = html;
+  }
+
+  function renderAll() {
+    renderDate();
+    renderCounter();
+    renderHistory();
+  }
+
+  // ===== 按钮交互 =====
+  function addRipple(e, btn) {
+    var ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    var rect = btn.getBoundingClientRect();
+    var size = Math.max(rect.width, rect.height);
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+    ripple.style.top  = (e.clientY - rect.top  - size/2) + 'px';
+    btn.appendChild(ripple);
+    ripple.addEventListener('animationend', function() { ripple.remove(); });
+  }
+
+  function spawnDroplet(x, y) {
+    var el = document.createElement('span');
+    el.className = 'float-droplet';
+    el.textContent = '💧';
+    var offsetX = (Math.random() - 0.5) * 80;
+    var offsetY = (Math.random() - 0.5) * 40 - 20;
+    el.style.left = (x + offsetX) + 'px';
+    el.style.top  = (y + offsetY) + 'px';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', function() { el.remove(); });
+  }
+
+  var goalReachedThisSession = false;
+
+  function checkAchievement(prevCount) {
+    var goal = data.goal;
+    var current = getTodayCount();
+    if (prevCount < goal && current >= goal && !goalReachedThisSession) {
+      goalReachedThisSession = true;
+      var toast = document.createElement('div');
+      toast.className = 'achievement-toast';
+      toast.textContent = '🎉 太棒啦 今日喝水目标达成';
+      document.body.appendChild(toast);
+      toast.addEventListener('animationend', function() { toast.remove(); });
+      // 庆祝粒子爆发
+      spawnBurst();
+    }
+  }
+
+  function spawnBurst() {
+    var emojis = ['💧','💙','✨','🌟','💧','🎊','💧','✨','💙','🌟','💧','✨'];
+    var cx = window.innerWidth / 2;
+    var cy = window.innerHeight * 0.18;
+    for (var i = 0; i < emojis.length; i++) {
+      var p = document.createElement('span');
+      p.className = 'burst-particle';
+      p.textContent = emojis[i];
+      var angle = (Math.PI * 2 * i) / emojis.length + (Math.random() - 0.5) * 0.4;
+      var dist = 50 + Math.random() * 80;
+      var dx = Math.cos(angle) * dist;
+      var dy = Math.sin(angle) * dist;
+      var sx = dx * (1.6 + Math.random() * 1.2);
+      var sy = dy * (1.6 + Math.random() * 1.2) + 30;
+      p.style.left = cx + 'px';
+      p.style.top  = cy + 'px';
+      p.style.setProperty('--dx', dx + 'px');
+      p.style.setProperty('--dy', dy + 'px');
+      p.style.setProperty('--sx', sx + 'px');
+      p.style.setProperty('--sy', sy + 'px');
+      document.body.appendChild(p);
+      p.addEventListener('animationend', function() { p.remove(); });
+    }
+  }
+
+  var demoRunning = false;
+
+  btnPlus.addEventListener('click', function(e) {
+    if (demoRunning) return;
+    addRipple(e, this);
+    spawnDroplet(e.clientX, e.clientY);
+    var prev = getTodayCount();
+    setTodayCount(prev + 1);
+    pulseCount();
+    renderCounter();
+    renderHistory();
+    checkAchievement(prev);
+  });
+
+  btnMinus.addEventListener('click', function(e) {
+    if (demoRunning) return;
+    if (getTodayCount() <= 0) return;
+    addRipple(e, this);
+    setTodayCount(getTodayCount() - 1);
+    pulseCount();
+    renderCounter();
+    renderHistory();
+  });
+
+  // ===== 演示模式 =====
+  btnDemo.addEventListener('click', function() {
+    if (demoRunning) return;
+    demoRunning = true;
+    goalReachedThisSession = false; // 允许再次触发达标提示
+    btnDemo.textContent = '⏳ 演示中...';
+    btnDemo.classList.add('running');
+    btnPlus.style.pointerEvents = 'none';
+    btnMinus.style.pointerEvents = 'none';
+
+    // 归零
+    setTodayCount(0);
+    renderCounter();
+    renderHistory();
+
+    var goal = data.goal;
+    var count = 0;
+    var btnRect = btnPlus.getBoundingClientRect();
+    var cx = btnRect.left + btnRect.width / 2;
+    var cy = btnRect.top + btnRect.height / 2;
+
+    function step() {
+      count++;
+      // 模拟点击位置（按钮区域随机）
+      var sx = cx + (Math.random() - 0.5) * 100;
+      var sy = cy + (Math.random() - 0.5) * 30;
+      spawnDroplet(sx, sy);
+      var prev = getTodayCount();
+      setTodayCount(prev + 1);
+      pulseCount();
+      renderCounter();
+      renderHistory();
+      checkAchievement(prev);
+      if (count < goal) {
+        setTimeout(step, 550);
+      } else {
+        // 演示结束
+        demoRunning = false;
+        btnDemo.textContent = '🎬 演示模式';
+        btnDemo.classList.remove('running');
+        btnPlus.style.pointerEvents = '';
+        btnMinus.style.pointerEvents = '';
+      }
+    }
+
+    setTimeout(step, 300);
+  });
+
+  // ===== 目标编辑 =====
+  function openGoalEditor() {
+    goalInput.value = data.goal;
+    goalOverlay.classList.add('show');
+    goalInput.focus();
+    goalInput.select();
+  }
+  function closeGoalEditor() {
+    goalOverlay.classList.remove('show');
+  }
+  function confirmGoal() {
+    var v = parseInt(goalInput.value, 10);
+    if (isNaN(v) || v < 1 || v > 30) {
+      goalInput.value = data.goal;
+      return;
+    }
+    data.goal = v;
+    saveData(data);
+    renderAll();
+    closeGoalEditor();
+  }
+
+  goalDisplay.addEventListener('click', openGoalEditor);
+  goalSave.addEventListener('click', confirmGoal);
+  goalCancel.addEventListener('click', closeGoalEditor);
+  goalOverlay.addEventListener('click', function(e) {
+    if (e.target === goalOverlay) closeGoalEditor();
+  });
+  goalInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') confirmGoal();
+    if (e.key === 'Escape') closeGoalEditor();
+  });
+
+  // ===== 键盘快捷键 =====
+  document.addEventListener('keydown', function(e) {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); btnPlus.click(); }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); btnMinus.click(); }
+  });
+
+  // ===== 启动 =====
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
